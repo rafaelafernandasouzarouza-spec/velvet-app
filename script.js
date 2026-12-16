@@ -4,6 +4,7 @@ const TODOS_ENVELOPES = 'TODOS';
 
 const botoesEnvelope = document.querySelectorAll('.btn-envelope');
 const campoMensagem = document.getElementById('mensagem');
+const campoRemetente = document.getElementById('remetente');
 const campoDica = document.getElementById('dica');
 const avisoEnvio = document.getElementById('aviso-envio');
 const botaoEnviar = document.querySelector('.btn-enviar');
@@ -154,7 +155,6 @@ function renderizarMensagens() {
   const naoLidas = todasMensagens.filter((m) => !m.lida).length;
   contadorMensagens.textContent = naoLidas > 0 ? `${todasMensagens.length} · ${naoLidas} nova` : `${todasMensagens.length}`;
 
-  // Remove barra de filtro antiga antes de recriar
   const barraAntiga = painelMensagens ? painelMensagens.querySelector('.barra-filtros-velvet') : null;
   if (barraAntiga) barraAntiga.remove();
 
@@ -193,8 +193,11 @@ function renderizarMensagens() {
     const topo = document.createElement('div');
     topo.className = 'topo-mensagem';
 
+    const nomeRemetente = item.remetente || '🕵️ Anônimo';
     const spanEnvelope = document.createElement('span');
-    spanEnvelope.textContent = item.lida ? `${item.envelope} · Lida` : item.envelope;
+    spanEnvelope.textContent = item.lida
+      ? `${item.envelope} · ${nomeRemetente} · Lida`
+      : `${item.envelope} · ${nomeRemetente}`;
 
     const spanHora = document.createElement('span');
     spanHora.className = 'hora-mensagem';
@@ -225,10 +228,13 @@ function renderizarMensagens() {
     btnCopiarMsg.className = 'btn-acao-mini';
     btnCopiarMsg.textContent = 'Copiar';
     btnCopiarMsg.addEventListener('click', async () => {
-      const conteudo = item.dica
-        ? `[${item.envelope}] ${item.texto}\nDica: ${item.dica}`
-        : `[${item.envelope}] ${item.texto}`;
-      const ok = await copiarTexto(conteudo);
+      const linhas = [
+        `[${item.envelope}] De: ${nomeRemetente}`,
+        item.texto
+      ];
+      if (item.dica) linhas.push(`Dica: ${item.dica}`);
+
+      const ok = await copiarTexto(linhas.join('\n'));
       mostrarAviso(
         ok ? '📋 Mensagem copiada!' : 'Não foi possível copiar automaticamente.',
         ok ? 'sucesso' : 'erro',
@@ -295,6 +301,7 @@ botoesEnvelope.forEach((botao) => {
 if (botaoEnviar) {
   botaoEnviar.addEventListener('click', () => {
     const textoDigitado = campoMensagem ? campoMensagem.value.trim() : '';
+    const remetenteDigitado = campoRemetente ? campoRemetente.value.trim() : '';
     const dicaDigitada = campoDica ? campoDica.value.trim() : '';
 
     if (textoDigitado === '') {
@@ -303,9 +310,12 @@ if (botaoEnviar) {
       return;
     }
 
+    const remetenteFinal = remetenteDigitado || '🕵️ Anônimo';
+
     const novaMensagem = {
       id: Date.now(),
       envelope: envelopeAtual,
+      remetente: remetenteFinal,
       texto: textoDigitado,
       dica: dicaDigitada,
       lida: false,
@@ -318,14 +328,13 @@ if (botaoEnviar) {
     renderizarMensagens();
 
     mostrarAviso(
-      dicaDigitada
-        ? `💌 Enviado com a dica: "${dicaDigitada}"`
-        : '💌 Mensagem secreta enviada com sucesso!',
+      `💌 Enviado por ${remetenteFinal} com sucesso!`,
       'sucesso',
       3500
     );
 
     if (campoMensagem) campoMensagem.value = '';
+    if (campoRemetente) campoRemetente.value = '';
     if (campoDica) campoDica.value = '';
     atualizarContadorCaracteres();
   });
@@ -339,10 +348,23 @@ if (btnCaixaEntrada && painelMensagens) {
 
 if (btnLimparMensagens) {
   btnLimparMensagens.addEventListener('click', () => {
+    const mensagensAtuais = obterMensagens();
+
+    if (mensagensAtuais.length === 0) {
+      mostrarAviso('A Caixa de Entrada já está vazia.', '', 2500);
+      return;
+    }
+
+    const confirmou = window.confirm(
+      'Tem certeza de que deseja apagar todas as mensagens da Caixa de Entrada?'
+    );
+
+    if (!confirmou) return;
+
     localStorage.removeItem(CHAVE_STORAGE);
     filtroAtual = TODOS_ENVELOPES;
     renderizarMensagens();
-    mostrarAviso('🗑️ Histórico da Caixa de Entrada limpo.', 'sucesso', 2500);
+    mostrarAviso('🗑️ Todas as mensagens foram apagadas.', 'sucesso', 2500);
   });
 }
 

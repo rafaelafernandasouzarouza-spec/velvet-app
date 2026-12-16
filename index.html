@@ -1,86 +1,82 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Velvet — Mensagens Secretas</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-
-  <main class="container">
-    
-    <!-- Cabeçalho do Perfil -->
+  <div class="container">
+    <!-- Identidade do Perfil -->
     <header class="perfil">
-      <div class="avatar">💌</div>
-      <h1>@seu_user</h1>
-      <p class="bio">Mande uma confissão, um correio elegante ou uma indireta anônima.</p>
-      <button type="button" id="btn-copiar-link" class="btn-copiar-link">
+      <div class="avatar">🌹</div>
+      <h1 id="nome-perfil">@seu_user</h1>
+      <p id="bio-perfil">Me mande uma confissão, cantada ou música no sigilo...</p>
+      <button type="button" id="btn-copiar-link" class="btn-copiar">
         🔗 Copiar link do perfil
       </button>
     </header>
 
-    <!-- Seleção do tipo de envelope -->
-    <section class="envelopes">
-      <button type="button" class="btn-envelope ativo">❤️ Correio Elegante</button>
-      <button type="button" class="btn-envelope">🌙 Confissão</button>
-      <button type="button" class="btn-envelope">🎵 Música</button>
-    </section>
-
-    <!-- Caixa de envio da mensagem -->
-    <section class="caixa-mensagem">
-      <textarea 
-        id="mensagem" 
-        rows="4" 
-        maxlength="500"
-        placeholder="Escreva sua mensagem secreta aqui... ninguém vai saber quem foi."></textarea>
-
-      <div class="rodape-textarea">
-        <span id="contador-caracteres" class="contador-caracteres">0 / 500</span>
+    <!-- Cartão de Envio -->
+    <main class="cartao-envio">
+      <div class="seletor-envelopes">
+        <button type="button" class="btn-envelope ativo">❤️ Correio Elegante</button>
+        <button type="button" class="btn-envelope">🌙 Confissão</button>
+        <button type="button" class="btn-envelope">🎵 Música</button>
       </div>
 
-      <input 
-        type="text" 
-        id="dica" 
-        maxlength="60" 
-        placeholder="Dica opcional (ex.: somos da mesma sala ou nome de música)">
+      <textarea
+        id="mensagem"
+        rows="4"
+        maxlength="500"
+        placeholder="Mande uma cantada, um elogio ou dê uma dica de quem você é..."
+      ></textarea>
 
-      <p id="aviso-envio" class="aviso-envio" aria-live="polite"></p>
-      
-      <button type="button" class="btn-enviar">Enviar em segredo ✨</button>
+      <div class="rodape-textarea">
+        <span id="contador-caracteres">0 / 500</span>
+      </div>
 
-      <footer class="assinatura">
-        Feito por <span class="nome-criadora">Rafaela Fernanda Souza Rocha</span>
-      </footer>
-    </section>
+      <input
+        type="text"
+        id="remetente"
+        maxlength="40"
+        placeholder="Seu nome ou apelido (opcional — vazio = Anônimo)"
+      />
 
-    <!-- Instruções rápidas para os usuários -->
-    <details class="instrucoes-app">
-      <summary>Como usar o Velvet</summary>
-      <ul class="lista-instrucoes">
-        <li><strong>1. Escolha o envelope:</strong> clique em <em>Correio Elegante</em>, <em>Confissão</em> ou <em>Música</em> para definir o clima da mensagem.</li>
-        <li><strong>2. Escreva em segredo:</strong> digite o que quer dizer na caixa de texto — sua identidade não é exibida.</li>
-        <li><strong>3. Envie:</strong> clique em <em>Enviar em segredo ✨</em> e acompanhe o recebimento na Caixa de Entrada.</li>
-      </ul>
-    </details>
+      <input
+        type="text"
+        id="dica"
+        maxlength="80"
+        placeholder="Deixe uma dica sobre você (opcional)..."
+      />
 
-    <!-- Acesso e lista da Caixa de Entrada -->
-    <section class="caixa-entrada-area">
-      <button type="button" id="btn-caixa-entrada" class="btn-secundario">
+      <button type="button" class="btn-enviar">💌 Enviar mensagem secreta</button>
+      <p id="aviso-envio" class="aviso-envio"></p>
+    </main>
+
+    <!-- Caixa de Entrada -->
+    <section class="secao-caixa">
+      <button type="button" id="btn-caixa-entrada" class="btn-caixa">
         📥 Caixa de Entrada (<span id="contador-mensagens">0</span>)
       </button>
 
       <div id="painel-mensagens" class="painel-mensagens oculto">
-        <div class="acoes-caixa">
+        <div class="topo-caixa">
+          <h2>Mensagens recebidas</h2>
           <button type="button" id="btn-limpar-mensagens" class="btn-limpar">
-            Limpar tudo
+            🗑️ Apagar tudo
           </button>
         </div>
+
         <ul id="lista-mensagens" class="lista-mensagens"></ul>
       </div>
     </section>
 
-  </main>
+    <footer class="rodape">
+      <p>Velvet · Mensagens anônimas no estilo dark romance</p>
+    </footer>
+  </div>
 
   <script src="script.js"></script>
 </body>
