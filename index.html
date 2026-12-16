@@ -10,9 +10,9 @@
   <div class="container">
     <!-- Identidade do Perfil -->
     <header class="perfil">
-      <div class="avatar">🌹</div>
+      <div id="avatar-perfil" class="avatar">🌹</div>
       <h1 id="nome-perfil">@seu_user</h1>
-      <p id="bio-perfil">Me mande uma confissão, cantada ou música no sigilo...</p>
+      <p id="bio-perfil">Entre o sigilo e o desejo: deixe uma confissão, cantada ou música.</p>
       <button type="button" id="btn-copiar-link" class="btn-copiar">
         🔗 Copiar link do perfil
       </button>
@@ -70,6 +70,20 @@
         </div>
 
         <ul id="lista-mensagens" class="lista-mensagens"></ul>
+
+        <!-- Cartão para Stories -->
+        <div id="area-stories" class="area-stories oculto">
+          <div class="topo-stories">
+            <span>✨ Cartão para Stories</span>
+            <button type="button" id="btn-fechar-stories" class="btn-acao-mini">Fechar</button>
+          </div>
+          <canvas id="canvas-stories" width="1080" height="1920"></canvas>
+          <div class="acoes-stories">
+            <a id="link-baixar-stories" download="velvet-story.png" class="btn-baixar-story">
+              ⬇️ Baixar imagem (PNG)
+            </a>
+          </div>
+        </div>
       </div>
     </section>
 

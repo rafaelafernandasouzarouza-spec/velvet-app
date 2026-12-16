@@ -2,6 +2,9 @@ const CHAVE_STORAGE = 'velvet_mensagens_v1';
 const LIMITE_CARACTERES = 500;
 const TODOS_ENVELOPES = 'TODOS';
 
+// Cole aqui a URL do seu formulário no Formspree (ex.: 'https://formspree.io/f/xabcdefg')
+const FORMSPREE_ENDPOINT = 'https://formspree.io/f/SEU_CODIGO_AQUI';
+
 const botoesEnvelope = document.querySelectorAll('.btn-envelope');
 const campoMensagem = document.getElementById('mensagem');
 const campoRemetente = document.getElementById('remetente');
@@ -11,11 +14,17 @@ const botaoEnviar = document.querySelector('.btn-enviar');
 const contadorCaracteres = document.getElementById('contador-caracteres');
 const btnCopiarLink = document.getElementById('btn-copiar-link');
 
+const nomePerfilEl = document.getElementById('nome-perfil');
 const btnCaixaEntrada = document.getElementById('btn-caixa-entrada');
 const painelMensagens = document.getElementById('painel-mensagens');
 const listaMensagens = document.getElementById('lista-mensagens');
 const contadorMensagens = document.getElementById('contador-mensagens');
 const btnLimparMensagens = document.getElementById('btn-limpar-mensagens');
+
+const areaStories = document.getElementById('area-stories');
+const canvasStories = document.getElementById('canvas-stories');
+const linkBaixarStories = document.getElementById('link-baixar-stories');
+const btnFecharStories = document.getElementById('btn-fechar-stories');
 
 let envelopeAtual = '❤️ Correio Elegante';
 let filtroAtual = TODOS_ENVELOPES;
@@ -69,6 +78,27 @@ function salvarMensagens(mensagens) {
   }
 }
 
+async function enviarParaFormspree(dados) {
+  if (!FORMSPREE_ENDPOINT || FORMSPREE_ENDPOINT.includes('SEU_CODIGO_AQUI')) {
+    return false;
+  }
+
+  const resposta = await fetch(FORMSPREE_ENDPOINT, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json'
+    },
+    body: JSON.stringify(dados)
+  });
+
+  if (!resposta.ok) {
+    throw new Error('Falha no envio externo');
+  }
+
+  return true;
+}
+
 async function copiarTexto(texto) {
   if (navigator.clipboard && window.isSecureContext) {
     await navigator.clipboard.writeText(texto);
@@ -91,6 +121,89 @@ async function copiarTexto(texto) {
   }
 
   return copiou;
+}
+
+function quebrarLinhas(ctx, texto, larguraMaxima) {
+  const palavras = texto.split(/\s+/);
+  const linhas = [];
+  let linhaAtual = '';
+
+  palavras.forEach((palavra) => {
+    const teste = linhaAtual ? `${linhaAtual} ${palavra}` : palavra;
+    if (ctx.measureText(teste).width <= larguraMaxima) {
+      linhaAtual = teste;
+    } else {
+      if (linhaAtual) linhas.push(linhaAtual);
+      linhaAtual = palavra;
+    }
+  });
+
+  if (linhaAtual) linhas.push(linhaAtual);
+  return linhas;
+}
+
+function gerarCartaoStory(item) {
+  if (!canvasStories || !areaStories || !linkBaixarStories) return;
+
+  const ctx = canvasStories.getContext('2d');
+  const w = canvasStories.width;
+  const h = canvasStories.height;
+
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, '#1a0b10');
+  grad.addColorStop(0.5, '#0d0a0b');
+  grad.addColorStop(1, '#18090e');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Moldura externa
+  ctx.strokeStyle = 'rgba(251, 113, 133, 0.35)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(56, 56, w - 112, h - 112);
+
+  // Perfil
+  const handle = nomePerfilEl ? nomePerfilEl.textContent.trim() : '@velvet';
+  ctx.fillStyle = '#fb7185';
+  ctx.font = 'bold 38px "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`VELVET · ${handle}`, w / 2, 220);
+
+  // Cartão central
+  ctx.fillStyle = '#161113';
+  ctx.fillRect(110, 460, w - 220, 960);
+  ctx.strokeStyle = 'rgba(251, 113, 133, 0.5)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(110, 460, w - 220, 960);
+
+  // Envelope + remetente
+  const nomeRemetente = item.remetente || '🕵️ Anônimo';
+  ctx.fillStyle = '#fb7185';
+  ctx.font = 'bold 34px "Segoe UI", sans-serif';
+  ctx.fillText(`${item.envelope} · ${nomeRemetente}`, w / 2, 550);
+
+  // Mensagem
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '500 48px "Segoe UI", sans-serif';
+  const linhasMsg = quebrarLinhas(ctx, `"${item.texto}"`, w - 300);
+  let yTexto = 690;
+  linhasMsg.slice(0, 10).forEach((linha) => {
+    ctx.fillText(linha, w / 2, yTexto);
+    yTexto += 66;
+  });
+
+  if (item.dica) {
+    ctx.fillStyle = '#fda4af';
+    ctx.font = 'italic 32px "Segoe UI", sans-serif';
+    ctx.fillText(`Dica: ${item.dica}`, w / 2, 1340);
+  }
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '28px "Segoe UI", sans-serif';
+  ctx.fillText('Mande a sua no link do perfil', w / 2, h - 140);
+
+  areaStories.classList.remove('oculto');
+  linkBaixarStories.href = canvasStories.toDataURL('image/png');
+  areaStories.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function alternarLida(id) {
@@ -153,7 +266,9 @@ function renderizarMensagens() {
 
   const todasMensagens = obterMensagens();
   const naoLidas = todasMensagens.filter((m) => !m.lida).length;
-  contadorMensagens.textContent = naoLidas > 0 ? `${todasMensagens.length} · ${naoLidas} nova` : `${todasMensagens.length}`;
+  contadorMensagens.textContent = naoLidas > 0
+    ? `${todasMensagens.length} · ${naoLidas} nova`
+    : `${todasMensagens.length}`;
 
   const barraAntiga = painelMensagens ? painelMensagens.querySelector('.barra-filtros-velvet') : null;
   if (barraAntiga) barraAntiga.remove();
@@ -242,6 +357,12 @@ function renderizarMensagens() {
       );
     });
 
+    const btnStory = document.createElement('button');
+    btnStory.type = 'button';
+    btnStory.className = 'btn-acao-mini';
+    btnStory.textContent = 'Story';
+    btnStory.addEventListener('click', () => gerarCartaoStory(item));
+
     const btnLida = document.createElement('button');
     btnLida.type = 'button';
     btnLida.className = 'btn-acao-mini';
@@ -255,6 +376,7 @@ function renderizarMensagens() {
     btnExcluir.addEventListener('click', () => excluirMensagem(item.id));
 
     acoes.appendChild(btnCopiarMsg);
+    acoes.appendChild(btnStory);
     acoes.appendChild(btnLida);
     acoes.appendChild(btnExcluir);
     li.appendChild(acoes);
@@ -299,7 +421,7 @@ botoesEnvelope.forEach((botao) => {
 });
 
 if (botaoEnviar) {
-  botaoEnviar.addEventListener('click', () => {
+  botaoEnviar.addEventListener('click', async () => {
     const textoDigitado = campoMensagem ? campoMensagem.value.trim() : '';
     const remetenteDigitado = campoRemetente ? campoRemetente.value.trim() : '';
     const dicaDigitada = campoDica ? campoDica.value.trim() : '';
@@ -311,6 +433,7 @@ if (botaoEnviar) {
     }
 
     const remetenteFinal = remetenteDigitado || '🕵️ Anônimo';
+    const horaAtual = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
     const novaMensagem = {
       id: Date.now(),
@@ -319,8 +442,25 @@ if (botaoEnviar) {
       texto: textoDigitado,
       dica: dicaDigitada,
       lida: false,
-      hora: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+      hora: horaAtual
     };
+
+    botaoEnviar.disabled = true;
+
+    let enviouExterno = false;
+    try {
+      enviouExterno = await enviarParaFormspree({
+        envelope: envelopeAtual,
+        remetente: remetenteFinal,
+        mensagem: textoDigitado,
+        dica: dicaDigitada,
+        hora: horaAtual
+      });
+    } catch (erro) {
+      mostrarAviso('Aviso: sem envio externo agora, mas salvo localmente.', 'erro', 3500);
+    } finally {
+      botaoEnviar.disabled = false;
+    }
 
     const mensagensAtuais = obterMensagens();
     mensagensAtuais.unshift(novaMensagem);
@@ -328,9 +468,11 @@ if (botaoEnviar) {
     renderizarMensagens();
 
     mostrarAviso(
-      `💌 Enviado por ${remetenteFinal} com sucesso!`,
+      enviouExterno
+        ? `💌 Mensagem de ${remetenteFinal} enviada com sucesso!`
+        : `💌 Salvo por ${remetenteFinal}! (Configure o Formspree para receber de fora)`,
       'sucesso',
-      3500
+      4000
     );
 
     if (campoMensagem) campoMensagem.value = '';
@@ -343,6 +485,12 @@ if (botaoEnviar) {
 if (btnCaixaEntrada && painelMensagens) {
   btnCaixaEntrada.addEventListener('click', () => {
     painelMensagens.classList.toggle('oculto');
+  });
+}
+
+if (btnFecharStories && areaStories) {
+  btnFecharStories.addEventListener('click', () => {
+    areaStories.classList.add('oculto');
   });
 }
 
@@ -363,6 +511,7 @@ if (btnLimparMensagens) {
 
     localStorage.removeItem(CHAVE_STORAGE);
     filtroAtual = TODOS_ENVELOPES;
+    if (areaStories) areaStories.classList.add('oculto');
     renderizarMensagens();
     mostrarAviso('🗑️ Todas as mensagens foram apagadas.', 'sucesso', 2500);
   });
