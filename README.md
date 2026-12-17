@@ -1,0 +1,1 @@
+Meu projeto e um tipo de projeto que quero entre em alta entre influencies e adolescentes que usam rede social, quero desenvolver ele bem, principalmente por ser meu primeiro aplicativo como programadora,pode parecer simples mais ainda ta em desenvolvimento,vou aprender ,mais! 
