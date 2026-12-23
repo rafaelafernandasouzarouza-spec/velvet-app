@@ -1,9 +1,7 @@
 const CHAVE_STORAGE = 'velvet_mensagens_v1';
 const LIMITE_CARACTERES = 500;
 const TODOS_ENVELOPES = 'TODOS';
-
-// Cole aqui a URL do seu formulário no Formspree (ex.: 'https://formspree.io/f/xabcdefg')
-const FORMSPREE_ENDPOINT = 'https://formspree.io/f/SEU_CODIGO_AQUI';
+const FORMSPREE_ENDPOINT = 'https://formspree.io/f/mvkrbvoz';
 
 const botoesEnvelope = document.querySelectorAll('.btn-envelope');
 const campoMensagem = document.getElementById('mensagem');
@@ -26,14 +24,14 @@ const canvasStories = document.getElementById('canvas-stories');
 const linkBaixarStories = document.getElementById('link-baixar-stories');
 const btnFecharStories = document.getElementById('btn-fechar-stories');
 
-let envelopeAtual = '❤️ Correio Elegante';
+let envelopeAtual = 'Correio Elegante';
 let filtroAtual = TODOS_ENVELOPES;
 let timerAviso = null;
 
 const dicasPorModo = {
-  '❤️ Correio Elegante': 'Mande uma cantada, um elogio ou dê uma dica de quem você é...',
-  '🌙 Confissão': 'Conte um segredo ou algo que nunca teve coragem de falar...',
-  '🎵 Música': 'Escreva o nome de uma música que te lembra essa pessoa...'
+  'Correio Elegante': 'Mande uma cantada, um elogio ou dê uma dica de quem você é...',
+  'Confissão': 'Conte um segredo ou algo que nunca teve coragem de falar...',
+  'Música': 'Escreva o nome de uma música que te lembra essa pessoa...'
 };
 
 function mostrarAviso(texto, tipo = '', duracao = 3500) {
@@ -156,32 +154,27 @@ function gerarCartaoStory(item) {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  // Moldura externa
   ctx.strokeStyle = 'rgba(251, 113, 133, 0.35)';
   ctx.lineWidth = 4;
   ctx.strokeRect(56, 56, w - 112, h - 112);
 
-  // Perfil
   const handle = nomePerfilEl ? nomePerfilEl.textContent.trim() : '@velvet';
   ctx.fillStyle = '#fb7185';
   ctx.font = 'bold 38px "Segoe UI", sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(`VELVET · ${handle}`, w / 2, 220);
 
-  // Cartão central
   ctx.fillStyle = '#161113';
   ctx.fillRect(110, 460, w - 220, 960);
   ctx.strokeStyle = 'rgba(251, 113, 133, 0.5)';
   ctx.lineWidth = 3;
   ctx.strokeRect(110, 460, w - 220, 960);
 
-  // Envelope + remetente
-  const nomeRemetente = item.remetente || '🕵️ Anônimo';
+  const nomeRemetente = item.remetente || 'Anônimo';
   ctx.fillStyle = '#fb7185';
   ctx.font = 'bold 34px "Segoe UI", sans-serif';
   ctx.fillText(`${item.envelope} · ${nomeRemetente}`, w / 2, 550);
 
-  // Mensagem
   ctx.fillStyle = '#f8fafc';
   ctx.font = '500 48px "Segoe UI", sans-serif';
   const linhasMsg = quebrarLinhas(ctx, `"${item.texto}"`, w - 300);
@@ -221,15 +214,9 @@ function excluirMensagem(id) {
 }
 
 function criarBarraFiltros(mensagens) {
-  const opcoes = [
-    TODOS_ENVELOPES,
-    '❤️ Correio Elegante',
-    '🌙 Confissão',
-    '🎵 Música'
-  ];
-
+  const opcoes = [TODOS_ENVELOPES, 'Correio Elegante', 'Confissão', 'Música'];
   const barra = document.createElement('div');
-  barra.className = 'acoes-caixa';
+  barra.className = 'acoes-caixa barra-filtros-velvet';
   barra.style.flexWrap = 'wrap';
   barra.style.justifyContent = 'flex-start';
 
@@ -274,9 +261,7 @@ function renderizarMensagens() {
   if (barraAntiga) barraAntiga.remove();
 
   if (painelMensagens && todasMensagens.length > 0) {
-    const barraFiltros = criarBarraFiltros(todasMensagens);
-    barraFiltros.classList.add('barra-filtros-velvet');
-    painelMensagens.insertBefore(barraFiltros, listaMensagens);
+    painelMensagens.insertBefore(criarBarraFiltros(todasMensagens), listaMensagens);
   }
 
   const mensagensExibidas = filtroAtual === TODOS_ENVELOPES
@@ -308,7 +293,7 @@ function renderizarMensagens() {
     const topo = document.createElement('div');
     topo.className = 'topo-mensagem';
 
-    const nomeRemetente = item.remetente || '🕵️ Anônimo';
+    const nomeRemetente = item.remetente || 'Anônimo';
     const spanEnvelope = document.createElement('span');
     spanEnvelope.textContent = item.lida
       ? `${item.envelope} · ${nomeRemetente} · Lida`
@@ -318,15 +303,13 @@ function renderizarMensagens() {
     spanHora.className = 'hora-mensagem';
     spanHora.textContent = item.hora || '';
 
-    topo.appendChild(spanEnvelope);
-    topo.appendChild(spanHora);
+    topo.append(spanEnvelope, spanHora);
 
     const pTexto = document.createElement('p');
     pTexto.className = 'texto-mensagem';
     pTexto.textContent = item.texto;
 
-    li.appendChild(topo);
-    li.appendChild(pTexto);
+    li.append(topo, pTexto);
 
     if (item.dica) {
       const pDica = document.createElement('p');
@@ -343,18 +326,9 @@ function renderizarMensagens() {
     btnCopiarMsg.className = 'btn-acao-mini';
     btnCopiarMsg.textContent = 'Copiar';
     btnCopiarMsg.addEventListener('click', async () => {
-      const linhas = [
-        `[${item.envelope}] De: ${nomeRemetente}`,
-        item.texto
-      ];
-      if (item.dica) linhas.push(`Dica: ${item.dica}`);
-
-      const ok = await copiarTexto(linhas.join('\n'));
-      mostrarAviso(
-        ok ? '📋 Mensagem copiada!' : 'Não foi possível copiar automaticamente.',
-        ok ? 'sucesso' : 'erro',
-        2500
-      );
+      const textoCopia = `[${item.envelope}] De: ${nomeRemetente}\n${item.texto}${item.dica ? `\nDica: ${item.dica}` : ''}`;
+      const ok = await copiarTexto(textoCopia);
+      mostrarAviso(ok ? 'Mensagem copiada!' : 'Não foi possível copiar.', ok ? 'sucesso' : 'erro', 2500);
     });
 
     const btnStory = document.createElement('button');
@@ -375,12 +349,8 @@ function renderizarMensagens() {
     btnExcluir.textContent = 'Excluir';
     btnExcluir.addEventListener('click', () => excluirMensagem(item.id));
 
-    acoes.appendChild(btnCopiarMsg);
-    acoes.appendChild(btnStory);
-    acoes.appendChild(btnLida);
-    acoes.appendChild(btnExcluir);
+    acoes.append(btnCopiarMsg, btnStory, btnLida, btnExcluir);
     li.appendChild(acoes);
-
     listaMensagens.appendChild(li);
   });
 }
@@ -393,16 +363,8 @@ if (campoMensagem) {
 if (btnCopiarLink) {
   btnCopiarLink.addEventListener('click', async () => {
     const linkAtual = window.location.href;
-    try {
-      const copiou = await copiarTexto(linkAtual);
-      if (copiou) {
-        mostrarAviso('🔗 Link copiado para a área de transferência!', 'sucesso', 3000);
-      } else {
-        mostrarAviso(`🔗 Link: ${linkAtual}`, 'sucesso', 6000);
-      }
-    } catch (erro) {
-      mostrarAviso(`🔗 Link: ${linkAtual}`, 'sucesso', 6000);
-    }
+    const ok = await copiarTexto(linkAtual).catch(() => false);
+    mostrarAviso(ok ? 'Link copiado para a área de transferência!' : `Link: ${linkAtual}`, 'sucesso', 4000);
   });
 }
 
@@ -411,11 +373,11 @@ botoesEnvelope.forEach((botao) => {
     botoesEnvelope.forEach((b) => b.classList.remove('ativo'));
     botao.classList.add('ativo');
 
-    const textoBotao = botao.textContent.trim();
-    envelopeAtual = textoBotao;
+    const rotuloLimpo = botao.textContent.replace(/^[^\p{L}\p{N}]+/u, '').trim();
+    envelopeAtual = rotuloLimpo || botao.textContent.trim();
 
-    if (campoMensagem && dicasPorModo[textoBotao]) {
-      campoMensagem.placeholder = dicasPorModo[textoBotao];
+    if (campoMensagem && dicasPorModo[envelopeAtual]) {
+      campoMensagem.placeholder = dicasPorModo[envelopeAtual];
     }
   });
 });
@@ -426,13 +388,13 @@ if (botaoEnviar) {
     const remetenteDigitado = campoRemetente ? campoRemetente.value.trim() : '';
     const dicaDigitada = campoDica ? campoDica.value.trim() : '';
 
-    if (textoDigitado === '') {
+    if (!textoDigitado) {
       mostrarAviso('Escreva alguma mensagem antes de enviar.', 'erro', 3000);
       if (campoMensagem) campoMensagem.focus();
       return;
     }
 
-    const remetenteFinal = remetenteDigitado || '🕵️ Anônimo';
+    const remetenteFinal = remetenteDigitado || 'Anônimo';
     const horaAtual = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
     const novaMensagem = {
@@ -446,8 +408,8 @@ if (botaoEnviar) {
     };
 
     botaoEnviar.disabled = true;
-
     let enviouExterno = false;
+
     try {
       enviouExterno = await enviarParaFormspree({
         envelope: envelopeAtual,
@@ -469,13 +431,12 @@ if (botaoEnviar) {
 
     mostrarAviso(
       enviouExterno
-        ? `💌 Mensagem de ${remetenteFinal} enviada com sucesso!`
-        : `💌 Salvo por ${remetenteFinal}! (Configure o Formspree para receber de fora)`,
+        ? `Mensagem de ${remetenteFinal} enviada com sucesso!`
+        : `Salvo por ${remetenteFinal} no navegador.`,
       'sucesso',
       4000
     );
-
-    if (campoMensagem) campoMensagem.value = '';
+     if (campoMensagem) campoMensagem.value = '';
     if (campoRemetente) campoRemetente.value = '';
     if (campoDica) campoDica.value = '';
     atualizarContadorCaracteres();
@@ -496,24 +457,18 @@ if (btnFecharStories && areaStories) {
 
 if (btnLimparMensagens) {
   btnLimparMensagens.addEventListener('click', () => {
-    const mensagensAtuais = obterMensagens();
-
-    if (mensagensAtuais.length === 0) {
+    if (obterMensagens().length === 0) {
       mostrarAviso('A Caixa de Entrada já está vazia.', '', 2500);
       return;
     }
-
-    const confirmou = window.confirm(
-      'Tem certeza de que deseja apagar todas as mensagens da Caixa de Entrada?'
-    );
-
-    if (!confirmou) return;
-
+    if (!window.confirm('Tem certeza de que deseja apagar todas as mensagens da Caixa de Entrada?')) {
+      return;
+    }
     localStorage.removeItem(CHAVE_STORAGE);
     filtroAtual = TODOS_ENVELOPES;
     if (areaStories) areaStories.classList.add('oculto');
     renderizarMensagens();
-    mostrarAviso('🗑️ Todas as mensagens foram apagadas.', 'sucesso', 2500);
+    mostrarAviso('Todas as mensagens foram apagadas.', 'sucesso', 2500);
   });
 }
 
