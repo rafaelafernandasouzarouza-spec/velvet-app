@@ -400,3 +400,15 @@ input[type="text"]:focus {
     grid-template-columns: 1fr;
   }
 }
+:root {
+  --cor-destaque: #fb7185;
+}
+
+.btn-enviar {
+  background-color: var(--cor-destaque) !important;
+  border-color: var(--cor-destaque) !important;
+}
+
+.btn-envelope.ativo {
+  border-color: var(--cor-destaque) !important;
+}

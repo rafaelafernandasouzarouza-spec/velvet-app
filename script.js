@@ -37,6 +37,7 @@ const usuarioAtual = (params.get("para") || "rafaela")
   .replace(/[^a-z0-9._-]/g, "") || "rafaela";
 
 const botoesEnvelope = document.querySelectorAll(".btn-envelope");
+const botoesCor = document.querySelectorAll(".btn-cor");
 const campoMensagem = document.getElementById("mensagem");
 const campoRemetente = document.getElementById("remetente");
 const campoDica = document.getElementById("dica");
@@ -65,9 +66,37 @@ let filtroAtual = TODOS_ENVELOPES;
 let timerAviso = null;
 let cacheMensagens = [];
 
+const chaveCorPerfil = `velvet_cor_${usuarioAtual}`;
+let corAtual = localStorage.getItem(chaveCorPerfil) || "#fb7185";
+
+function aplicarCorTema(cor) {
+  corAtual = cor;
+  localStorage.setItem(chaveCorPerfil, corAtual);
+  document.documentElement.style.setProperty("--cor-destaque", corAtual);
+
+  if (nomePerfilEl) {
+    nomePerfilEl.style.color = corAtual;
+  }
+
+  botoesCor.forEach((btn) => {
+    const ativa = btn.dataset.cor === corAtual;
+    btn.classList.toggle("ativo", ativa);
+    btn.style.borderColor = ativa ? "#ffffff" : "transparent";
+  });
+}
+
+botoesCor.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    aplicarCorTema(btn.dataset.cor);
+    renderizarMensagens();
+  });
+});
+
 if (nomePerfilEl) {
   nomePerfilEl.textContent = `@${usuarioAtual}`;
 }
+
+aplicarCorTema(corAtual);
 
 const dicasPorModo = {
   "Correio Elegante": "Mande uma cantada, um elogio ou dê uma dica de quem você é...",
@@ -192,24 +221,26 @@ function gerarCartaoStory(item) {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  ctx.strokeStyle = "rgba(251, 113, 133, 0.35)";
+  ctx.strokeStyle = corAtual;
+  ctx.globalAlpha = 0.45;
   ctx.lineWidth = 4;
   ctx.strokeRect(56, 56, w - 112, h - 112);
+  ctx.globalAlpha = 1;
 
   const handle = nomePerfilEl ? nomePerfilEl.textContent.trim() : `@${usuarioAtual}`;
-  ctx.fillStyle = "#fb7185";
+  ctx.fillStyle = corAtual;
   ctx.font = 'bold 38px "Segoe UI", sans-serif';
   ctx.textAlign = "center";
   ctx.fillText(`VELVET · ${handle}`, w / 2, 220);
 
   ctx.fillStyle = "#161113";
   ctx.fillRect(110, 460, w - 220, 960);
-  ctx.strokeStyle = "rgba(251, 113, 133, 0.5)";
+  ctx.strokeStyle = corAtual;
   ctx.lineWidth = 3;
   ctx.strokeRect(110, 460, w - 220, 960);
 
   const nomeRemetente = item.remetente || "Anônimo";
-  ctx.fillStyle = "#fb7185";
+  ctx.fillStyle = corAtual;
   ctx.font = 'bold 34px "Segoe UI", sans-serif';
   ctx.fillText(`${item.envelope} · ${nomeRemetente}`, w / 2, 550);
 
@@ -223,7 +254,7 @@ function gerarCartaoStory(item) {
   });
 
   if (item.dica) {
-    ctx.fillStyle = "#fda4af";
+    ctx.fillStyle = corAtual;
     ctx.font = 'italic 32px "Segoe UI", sans-serif';
     ctx.fillText(`Dica: ${item.dica}`, w / 2, 1340);
   }
@@ -305,8 +336,7 @@ function criarBarraFiltros(mensagens) {
     btn.textContent = opcao === TODOS_ENVELOPES ? `Todas (${qtd})` : `${opcao} (${qtd})`;
 
     if (filtroAtual === opcao) {
-      btn.style.borderColor = "#fb7185";
-      btn.style.backgroundColor = "rgba(225, 29, 72, 0.22)";
+      btn.style.borderColor = corAtual;
       btn.style.color = "#ffffff";
     }
 
