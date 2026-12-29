@@ -33,6 +33,7 @@ const params = new URLSearchParams(window.location.search);
 const usuarioAtual = (params.get("para") || "rafaela")
   .trim()
   .toLowerCase()
+  .replace(/^@+/, "")
   .replace(/[^a-z0-9._-]/g, "") || "rafaela";
 
 const botoesEnvelope = document.querySelectorAll(".btn-envelope");
@@ -91,6 +92,42 @@ function mostrarAviso(texto, tipo = "", duracao = 3500) {
       avisoEnvio.className = "aviso-envio";
     }, duracao);
   }
+}
+
+function criarMeuLink() {
+  if (!inputNovoUsuario) return;
+
+  const nomeLimpo = inputNovoUsuario.value
+    .trim()
+    .toLowerCase()
+    .replace(/^@+/, "")
+    .replace(/[^a-z0-9._-]/g, "");
+
+  if (!nomeLimpo) {
+    mostrarAviso("Digite um nome válido (ex: ana ou joao.silva).", "erro", 3000);
+    inputNovoUsuario.focus();
+    return;
+  }
+
+  const url = new URL(window.location.href);
+  url.searchParams.set("para", nomeLimpo);
+  window.location.assign(url.toString());
+}
+
+if (btnCriarPerfil) {
+  btnCriarPerfil.addEventListener("click", (evento) => {
+    evento.preventDefault();
+    criarMeuLink();
+  });
+}
+
+if (inputNovoUsuario) {
+  inputNovoUsuario.addEventListener("keydown", (evento) => {
+    if (evento.key === "Enter") {
+      evento.preventDefault();
+      criarMeuLink();
+    }
+  });
 }
 
 function atualizarContadorCaracteres() {
@@ -213,7 +250,6 @@ async function carregarMensagensFirestore() {
       ...documento.data()
     }));
   } catch (erro) {
-    console.error("Erro ao carregar mensagens:", erro);
     try {
       const qSimples = query(
         collection(db, COLECAO_MENSAGENS),
@@ -399,31 +435,15 @@ if (campoMensagem) {
 
 if (btnCopiarLink) {
   btnCopiarLink.addEventListener("click", async () => {
-    const base = window.location.origin + window.location.pathname;
-    const linkPessoal = `${base}?para=${encodeURIComponent(usuarioAtual)}`;
+    const url = new URL(window.location.href);
+    url.searchParams.set("para", usuarioAtual);
+    const linkPessoal = url.toString();
     const ok = await copiarTexto(linkPessoal).catch(() => false);
     mostrarAviso(
       ok ? `Link de @${usuarioAtual} copiado!` : `Link: ${linkPessoal}`,
       "sucesso",
       4000
     );
-  });
-}
-
-if (btnCriarPerfil && inputNovoUsuario) {
-  btnCriarPerfil.addEventListener("click", () => {
-    const nomeLimpo = inputNovoUsuario.value
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9._-]/g, "");
-
-    if (!nomeLimpo) {
-      mostrarAviso("Digite um nome válido (ex: ana ou joao.silva).", "erro", 3000);
-      return;
-    }
-
-    const base = window.location.origin + window.location.pathname;
-    window.location.href = `${base}?para=${encodeURIComponent(nomeLimpo)}`;
   });
 }
 
