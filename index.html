@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,91 +7,56 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="container">
-    <!-- Identidade do Perfil -->
-    <header class="perfil">
-      <div id="avatar-perfil" class="avatar">🌹</div>
-      <h1 id="nome-perfil">@seu_user</h1>
-      <p id="bio-perfil">Entre o sigilo e o desejo: deixe uma confissão, cantada ou música.</p>
-      <button type="button" id="btn-copiar-link" class="btn-copiar">
-        🔗 Copiar link do perfil
-      </button>
+  <main class="container">
+    <header class="topo">
+      <h1>VELVET</h1>
+      <p id="nome-perfil">@rafaela</p>
+      <button type="button" id="btn-copiar-link" class="btn-acao-mini">Copiar link</button>
     </header>
 
-    <!-- Cartão de Envio -->
-    <main class="cartao-envio">
-      <div class="seletor-envelopes">
-        <button type="button" class="btn-envelope ativo">❤️ Correio Elegante</button>
-        <button type="button" class="btn-envelope">🌙 Confissão</button>
+    <section class="card">
+      <div class="envelopes">
+        <button type="button" class="btn-envelope ativo">💌 Correio Elegante</button>
+        <button type="button" class="btn-envelope">🕯️ Confissão</button>
         <button type="button" class="btn-envelope">🎵 Música</button>
       </div>
 
-      <textarea
-        id="mensagem"
-        rows="4"
-        maxlength="500"
-        placeholder="Mande uma cantada, um elogio ou dê uma dica de quem você é..."
-      ></textarea>
+      <label for="mensagem">Mensagem secreta</label>
+      <textarea id="mensagem" placeholder="Mande uma cantada, um elogio ou dê uma dica de quem você é..."></textarea>
+      <small id="contador-caracteres">0 / 500</small>
 
-      <div class="rodape-textarea">
-        <span id="contador-caracteres">0 / 500</span>
+      <label for="remetente">Seu nome ou apelido (opcional)</label>
+      <input type="text" id="remetente" placeholder="Anônimo" />
+
+      <label for="dica">Dica de quem é (opcional)</label>
+      <input type="text" id="dica" placeholder="Ex: alguém da tua turma" />
+
+      <button type="button" class="btn-enviar">Enviar mensagem</button>
+      <p id="aviso-envio" class="aviso-envio"></p>
+    </section>
+
+    <section class="caixa-entrada">
+      <div class="cabecalho-caixa">
+        <button type="button" id="btn-caixa-entrada" class="btn-acao-mini">
+          Caixa de Entrada (<span id="contador-mensagens">0</span>)
+        </button>
+        <button type="button" id="btn-limpar-mensagens" class="btn-acao-mini">Limpar tudo</button>
       </div>
 
-      <input
-        type="text"
-        id="remetente"
-        maxlength="40"
-        placeholder="Seu nome ou apelido (opcional — vazio = Anônimo)"
-      />
-
-      <input
-        type="text"
-        id="dica"
-        maxlength="80"
-        placeholder="Deixe uma dica sobre você (opcional)..."
-      />
-
-      <button type="button" class="btn-enviar">💌 Enviar mensagem secreta</button>
-      <p id="aviso-envio" class="aviso-envio"></p>
-    </main>
-
-    <!-- Caixa de Entrada -->
-    <section class="secao-caixa">
-      <button type="button" id="btn-caixa-entrada" class="btn-caixa">
-        📥 Caixa de Entrada (<span id="contador-mensagens">0</span>)
-      </button>
-
-      <div id="painel-mensagens" class="painel-mensagens oculto">
-        <div class="topo-caixa">
-          <h2>Mensagens recebidas</h2>
-          <button type="button" id="btn-limpar-mensagens" class="btn-limpar">
-            🗑️ Apagar tudo
-          </button>
-        </div>
-
-        <ul id="lista-mensagens" class="lista-mensagens"></ul>
-
-        <!-- Cartão para Stories -->
-        <div id="area-stories" class="area-stories oculto">
-          <div class="topo-stories">
-            <span>✨ Cartão para Stories</span>
-            <button type="button" id="btn-fechar-stories" class="btn-acao-mini">Fechar</button>
-          </div>
-          <canvas id="canvas-stories" width="1080" height="1920"></canvas>
-          <div class="acoes-stories">
-            <a id="link-baixar-stories" download="velvet-story.png" class="btn-baixar-story">
-              ⬇️ Baixar imagem (PNG)
-            </a>
-          </div>
-        </div>
+      <div id="painel-mensagens" class="oculto">
+        <ul id="lista-mensagens"></ul>
       </div>
     </section>
 
-    <footer class="rodape">
-      <p>Velvet · Mensagens anônimas no estilo dark romance</p>
-    </footer>
-  </div>
+    <section id="area-stories" class="oculto">
+      <canvas id="canvas-stories" width="1080" height="1920"></canvas>
+      <div class="acoes-caixa">
+        <a id="link-baixar-stories" download="velvet-story.png" class="btn-acao-mini">Baixar PNG</a>
+        <button type="button" id="btn-fechar-stories" class="btn-acao-mini">Fechar</button>
+      </div>
+    </section>
+  </main>
 
-  <script src="script.js"></script>
+  <script type="module" src="script.js"></script>
 </body>
 </html>
