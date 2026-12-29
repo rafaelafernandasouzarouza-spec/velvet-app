@@ -29,7 +29,6 @@ const COLECAO_MENSAGENS = "mensagens";
 const LIMITE_CARACTERES = 500;
 const TODOS_ENVELOPES = "TODOS";
 
-// Define de quem é a caixa de entrada atual pelo link (?para=nome)
 const params = new URLSearchParams(window.location.search);
 const usuarioAtual = (params.get("para") || "rafaela")
   .trim()
@@ -44,6 +43,9 @@ const avisoEnvio = document.getElementById("aviso-envio");
 const botaoEnviar = document.querySelector(".btn-enviar");
 const contadorCaracteres = document.getElementById("contador-caracteres");
 const btnCopiarLink = document.getElementById("btn-copiar-link");
+
+const inputNovoUsuario = document.getElementById("novo-usuario");
+const btnCriarPerfil = document.getElementById("btn-criar-perfil");
 
 const nomePerfilEl = document.getElementById("nome-perfil");
 const btnCaixaEntrada = document.getElementById("btn-caixa-entrada");
@@ -212,7 +214,6 @@ async function carregarMensagensFirestore() {
     }));
   } catch (erro) {
     console.error("Erro ao carregar mensagens:", erro);
-    // Fallback sem orderBy caso o índice composto ainda não esteja criado
     try {
       const qSimples = query(
         collection(db, COLECAO_MENSAGENS),
@@ -406,6 +407,23 @@ if (btnCopiarLink) {
       "sucesso",
       4000
     );
+  });
+}
+
+if (btnCriarPerfil && inputNovoUsuario) {
+  btnCriarPerfil.addEventListener("click", () => {
+    const nomeLimpo = inputNovoUsuario.value
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]/g, "");
+
+    if (!nomeLimpo) {
+      mostrarAviso("Digite um nome válido (ex: ana ou joao.silva).", "erro", 3000);
+      return;
+    }
+
+    const base = window.location.origin + window.location.pathname;
+    window.location.href = `${base}?para=${encodeURIComponent(nomeLimpo)}`;
   });
 }
 
