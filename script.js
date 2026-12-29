@@ -1,40 +1,78 @@
-const CHAVE_STORAGE = 'velvet_mensagens_v1';
-const LIMITE_CARACTERES = 500;
-const TODOS_ENVELOPES = 'TODOS';
-const FORMSPREE_ENDPOINT = 'https://formspree.io/f/mvkrbvoz';
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  getDocs,
+  deleteDoc,
+  updateDoc,
+  doc,
+  query,
+  where,
+  orderBy
+} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
-const botoesEnvelope = document.querySelectorAll('.btn-envelope');
-const campoMensagem = document.getElementById('mensagem');
-const campoRemetente = document.getElementById('remetente');
-const campoDica = document.getElementById('dica');
-const avisoEnvio = document.getElementById('aviso-envio');
-const botaoEnviar = document.querySelector('.btn-enviar');
-const contadorCaracteres = document.getElementById('contador-caracteres');
-const btnCopiarLink = document.getElementById('btn-copiar-link');
-
-const nomePerfilEl = document.getElementById('nome-perfil');
-const btnCaixaEntrada = document.getElementById('btn-caixa-entrada');
-const painelMensagens = document.getElementById('painel-mensagens');
-const listaMensagens = document.getElementById('lista-mensagens');
-const contadorMensagens = document.getElementById('contador-mensagens');
-const btnLimparMensagens = document.getElementById('btn-limpar-mensagens');
-
-const areaStories = document.getElementById('area-stories');
-const canvasStories = document.getElementById('canvas-stories');
-const linkBaixarStories = document.getElementById('link-baixar-stories');
-const btnFecharStories = document.getElementById('btn-fechar-stories');
-
-let envelopeAtual = 'Correio Elegante';
-let filtroAtual = TODOS_ENVELOPES;
-let timerAviso = null;
-
-const dicasPorModo = {
-  'Correio Elegante': 'Mande uma cantada, um elogio ou dê uma dica de quem você é...',
-  'Confissão': 'Conte um segredo ou algo que nunca teve coragem de falar...',
-  'Música': 'Escreva o nome de uma música que te lembra essa pessoa...'
+const firebaseConfig = {
+  apiKey: "AIzaSyAf1hVIKlbsQ-17FBPv3igQVtIDDO7n6jc",
+  authDomain: "velvet-app-e5125.firebaseapp.com",
+  projectId: "velvet-app-e5125",
+  storageBucket: "velvet-app-e5125.firebasestorage.app",
+  messagingSenderId: "626686979367",
+  appId: "1:626686979367:web:cc33256b456f023a234d02",
+  measurementId: "G-05HM52219V"
 };
 
-function mostrarAviso(texto, tipo = '', duracao = 3500) {
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const COLECAO_MENSAGENS = "mensagens";
+
+const LIMITE_CARACTERES = 500;
+const TODOS_ENVELOPES = "TODOS";
+
+// Define de quem é a caixa de entrada atual pelo link (?para=nome)
+const params = new URLSearchParams(window.location.search);
+const usuarioAtual = (params.get("para") || "rafaela")
+  .trim()
+  .toLowerCase()
+  .replace(/[^a-z0-9._-]/g, "") || "rafaela";
+
+const botoesEnvelope = document.querySelectorAll(".btn-envelope");
+const campoMensagem = document.getElementById("mensagem");
+const campoRemetente = document.getElementById("remetente");
+const campoDica = document.getElementById("dica");
+const avisoEnvio = document.getElementById("aviso-envio");
+const botaoEnviar = document.querySelector(".btn-enviar");
+const contadorCaracteres = document.getElementById("contador-caracteres");
+const btnCopiarLink = document.getElementById("btn-copiar-link");
+
+const nomePerfilEl = document.getElementById("nome-perfil");
+const btnCaixaEntrada = document.getElementById("btn-caixa-entrada");
+const painelMensagens = document.getElementById("painel-mensagens");
+const listaMensagens = document.getElementById("lista-mensagens");
+const contadorMensagens = document.getElementById("contador-mensagens");
+const btnLimparMensagens = document.getElementById("btn-limpar-mensagens");
+
+const areaStories = document.getElementById("area-stories");
+const canvasStories = document.getElementById("canvas-stories");
+const linkBaixarStories = document.getElementById("link-baixar-stories");
+const btnFecharStories = document.getElementById("btn-fechar-stories");
+
+let envelopeAtual = "Correio Elegante";
+let filtroAtual = TODOS_ENVELOPES;
+let timerAviso = null;
+let cacheMensagens = [];
+
+if (nomePerfilEl) {
+  nomePerfilEl.textContent = `@${usuarioAtual}`;
+}
+
+const dicasPorModo = {
+  "Correio Elegante": "Mande uma cantada, um elogio ou dê uma dica de quem você é...",
+  "Confissão": "Conte um segredo ou algo que nunca teve coragem de falar...",
+  "Música": "Escreva o nome de uma música que te lembra essa pessoa..."
+};
+
+function mostrarAviso(texto, tipo = "", duracao = 3500) {
   if (!avisoEnvio) return;
 
   if (timerAviso) {
@@ -43,12 +81,12 @@ function mostrarAviso(texto, tipo = '', duracao = 3500) {
   }
 
   avisoEnvio.textContent = texto;
-  avisoEnvio.className = tipo ? `aviso-envio ${tipo}` : 'aviso-envio';
+  avisoEnvio.className = tipo ? `aviso-envio ${tipo}` : "aviso-envio";
 
   if (texto && duracao > 0) {
     timerAviso = setTimeout(() => {
-      avisoEnvio.textContent = '';
-      avisoEnvio.className = 'aviso-envio';
+      avisoEnvio.textContent = "";
+      avisoEnvio.className = "aviso-envio";
     }, duracao);
   }
 }
@@ -58,62 +96,23 @@ function atualizarContadorCaracteres() {
   contadorCaracteres.textContent = `${campoMensagem.value.length} / ${LIMITE_CARACTERES}`;
 }
 
-function obterMensagens() {
-  try {
-    const bruto = localStorage.getItem(CHAVE_STORAGE);
-    const lista = bruto ? JSON.parse(bruto) : [];
-    return Array.isArray(lista) ? lista : [];
-  } catch (erro) {
-    return [];
-  }
-}
-
-function salvarMensagens(mensagens) {
-  try {
-    localStorage.setItem(CHAVE_STORAGE, JSON.stringify(mensagens));
-  } catch (erro) {
-    mostrarAviso('Não foi possível salvar no navegador.', 'erro');
-  }
-}
-
-async function enviarParaFormspree(dados) {
-  if (!FORMSPREE_ENDPOINT || FORMSPREE_ENDPOINT.includes('SEU_CODIGO_AQUI')) {
-    return false;
-  }
-
-  const resposta = await fetch(FORMSPREE_ENDPOINT, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json'
-    },
-    body: JSON.stringify(dados)
-  });
-
-  if (!resposta.ok) {
-    throw new Error('Falha no envio externo');
-  }
-
-  return true;
-}
-
 async function copiarTexto(texto) {
   if (navigator.clipboard && window.isSecureContext) {
     await navigator.clipboard.writeText(texto);
     return true;
   }
 
-  const areaTemp = document.createElement('textarea');
+  const areaTemp = document.createElement("textarea");
   areaTemp.value = texto;
-  areaTemp.setAttribute('readonly', '');
-  areaTemp.style.position = 'fixed';
-  areaTemp.style.left = '-9999px';
+  areaTemp.setAttribute("readonly", "");
+  areaTemp.style.position = "fixed";
+  areaTemp.style.left = "-9999px";
   document.body.appendChild(areaTemp);
   areaTemp.select();
 
   let copiou = false;
   try {
-    copiou = document.execCommand('copy');
+    copiou = document.execCommand("copy");
   } finally {
     document.body.removeChild(areaTemp);
   }
@@ -124,7 +123,7 @@ async function copiarTexto(texto) {
 function quebrarLinhas(ctx, texto, larguraMaxima) {
   const palavras = texto.split(/\s+/);
   const linhas = [];
-  let linhaAtual = '';
+  let linhaAtual = "";
 
   palavras.forEach((palavra) => {
     const teste = linhaAtual ? `${linhaAtual} ${palavra}` : palavra;
@@ -143,39 +142,39 @@ function quebrarLinhas(ctx, texto, larguraMaxima) {
 function gerarCartaoStory(item) {
   if (!canvasStories || !areaStories || !linkBaixarStories) return;
 
-  const ctx = canvasStories.getContext('2d');
+  const ctx = canvasStories.getContext("2d");
   const w = canvasStories.width;
   const h = canvasStories.height;
 
   const grad = ctx.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, '#1a0b10');
-  grad.addColorStop(0.5, '#0d0a0b');
-  grad.addColorStop(1, '#18090e');
+  grad.addColorStop(0, "#1a0b10");
+  grad.addColorStop(0.5, "#0d0a0b");
+  grad.addColorStop(1, "#18090e");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  ctx.strokeStyle = 'rgba(251, 113, 133, 0.35)';
+  ctx.strokeStyle = "rgba(251, 113, 133, 0.35)";
   ctx.lineWidth = 4;
   ctx.strokeRect(56, 56, w - 112, h - 112);
 
-  const handle = nomePerfilEl ? nomePerfilEl.textContent.trim() : '@velvet';
-  ctx.fillStyle = '#fb7185';
+  const handle = nomePerfilEl ? nomePerfilEl.textContent.trim() : `@${usuarioAtual}`;
+  ctx.fillStyle = "#fb7185";
   ctx.font = 'bold 38px "Segoe UI", sans-serif';
-  ctx.textAlign = 'center';
+  ctx.textAlign = "center";
   ctx.fillText(`VELVET · ${handle}`, w / 2, 220);
 
-  ctx.fillStyle = '#161113';
+  ctx.fillStyle = "#161113";
   ctx.fillRect(110, 460, w - 220, 960);
-  ctx.strokeStyle = 'rgba(251, 113, 133, 0.5)';
+  ctx.strokeStyle = "rgba(251, 113, 133, 0.5)";
   ctx.lineWidth = 3;
   ctx.strokeRect(110, 460, w - 220, 960);
 
-  const nomeRemetente = item.remetente || 'Anônimo';
-  ctx.fillStyle = '#fb7185';
+  const nomeRemetente = item.remetente || "Anônimo";
+  ctx.fillStyle = "#fb7185";
   ctx.font = 'bold 34px "Segoe UI", sans-serif';
   ctx.fillText(`${item.envelope} · ${nomeRemetente}`, w / 2, 550);
 
-  ctx.fillStyle = '#f8fafc';
+  ctx.fillStyle = "#f8fafc";
   ctx.font = '500 48px "Segoe UI", sans-serif';
   const linhasMsg = quebrarLinhas(ctx, `"${item.texto}"`, w - 300);
   let yTexto = 690;
@@ -185,45 +184,82 @@ function gerarCartaoStory(item) {
   });
 
   if (item.dica) {
-    ctx.fillStyle = '#fda4af';
+    ctx.fillStyle = "#fda4af";
     ctx.font = 'italic 32px "Segoe UI", sans-serif';
     ctx.fillText(`Dica: ${item.dica}`, w / 2, 1340);
   }
 
-  ctx.fillStyle = '#94a3b8';
+  ctx.fillStyle = "#94a3b8";
   ctx.font = '28px "Segoe UI", sans-serif';
-  ctx.fillText('Mande a sua no link do perfil', w / 2, h - 140);
+  ctx.fillText("Mande a sua no link do perfil", w / 2, h - 140);
 
-  areaStories.classList.remove('oculto');
-  linkBaixarStories.href = canvasStories.toDataURL('image/png');
-  areaStories.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  areaStories.classList.remove("oculto");
+  linkBaixarStories.href = canvasStories.toDataURL("image/png");
+  areaStories.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
-function alternarLida(id) {
-  const atualizadas = obterMensagens().map((item) =>
-    item.id === id ? { ...item, lida: !item.lida } : item
-  );
-  salvarMensagens(atualizadas);
+async function carregarMensagensFirestore() {
+  try {
+    const q = query(
+      collection(db, COLECAO_MENSAGENS),
+      where("para", "==", usuarioAtual),
+      orderBy("criadoEm", "desc")
+    );
+    const snapshot = await getDocs(q);
+    cacheMensagens = snapshot.docs.map((documento) => ({
+      id: documento.id,
+      ...documento.data()
+    }));
+  } catch (erro) {
+    console.error("Erro ao carregar mensagens:", erro);
+    // Fallback sem orderBy caso o índice composto ainda não esteja criado
+    try {
+      const qSimples = query(
+        collection(db, COLECAO_MENSAGENS),
+        where("para", "==", usuarioAtual)
+      );
+      const snapshot = await getDocs(qSimples);
+      cacheMensagens = snapshot.docs
+        .map((documento) => ({ id: documento.id, ...documento.data() }))
+        .sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0));
+    } catch (erro2) {
+      mostrarAviso("Não foi possível carregar as mensagens do Firebase.", "erro", 4000);
+    }
+  }
   renderizarMensagens();
 }
 
-function excluirMensagem(id) {
-  const filtradas = obterMensagens().filter((item) => item.id !== id);
-  salvarMensagens(filtradas);
-  renderizarMensagens();
+async function alternarLida(item) {
+  try {
+    await updateDoc(doc(db, COLECAO_MENSAGENS, item.id), {
+      lida: !item.lida
+    });
+    await carregarMensagensFirestore();
+  } catch (erro) {
+    mostrarAviso("Erro ao atualizar mensagem.", "erro", 3000);
+  }
+}
+
+async function excluirMensagem(id) {
+  try {
+    await deleteDoc(doc(db, COLECAO_MENSAGENS, id));
+    await carregarMensagensFirestore();
+  } catch (erro) {
+    mostrarAviso("Erro ao excluir mensagem.", "erro", 3000);
+  }
 }
 
 function criarBarraFiltros(mensagens) {
-  const opcoes = [TODOS_ENVELOPES, 'Correio Elegante', 'Confissão', 'Música'];
-  const barra = document.createElement('div');
-  barra.className = 'acoes-caixa barra-filtros-velvet';
-  barra.style.flexWrap = 'wrap';
-  barra.style.justifyContent = 'flex-start';
+  const opcoes = [TODOS_ENVELOPES, "Correio Elegante", "Confissão", "Música"];
+  const barra = document.createElement("div");
+  barra.className = "acoes-caixa barra-filtros-velvet";
+  barra.style.flexWrap = "wrap";
+  barra.style.justifyContent = "flex-start";
 
   opcoes.forEach((opcao) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'btn-acao-mini';
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn-acao-mini";
 
     const qtd = opcao === TODOS_ENVELOPES
       ? mensagens.length
@@ -232,12 +268,12 @@ function criarBarraFiltros(mensagens) {
     btn.textContent = opcao === TODOS_ENVELOPES ? `Todas (${qtd})` : `${opcao} (${qtd})`;
 
     if (filtroAtual === opcao) {
-      btn.style.borderColor = '#fb7185';
-      btn.style.backgroundColor = 'rgba(225, 29, 72, 0.22)';
-      btn.style.color = '#ffffff';
+      btn.style.borderColor = "#fb7185";
+      btn.style.backgroundColor = "rgba(225, 29, 72, 0.22)";
+      btn.style.color = "#ffffff";
     }
 
-    btn.addEventListener('click', () => {
+    btn.addEventListener("click", () => {
       filtroAtual = opcao;
       renderizarMensagens();
     });
@@ -251,13 +287,13 @@ function criarBarraFiltros(mensagens) {
 function renderizarMensagens() {
   if (!listaMensagens || !contadorMensagens) return;
 
-  const todasMensagens = obterMensagens();
+  const todasMensagens = cacheMensagens;
   const naoLidas = todasMensagens.filter((m) => !m.lida).length;
   contadorMensagens.textContent = naoLidas > 0
     ? `${todasMensagens.length} · ${naoLidas} nova`
     : `${todasMensagens.length}`;
 
-  const barraAntiga = painelMensagens ? painelMensagens.querySelector('.barra-filtros-velvet') : null;
+  const barraAntiga = painelMensagens ? painelMensagens.querySelector(".barra-filtros-velvet") : null;
   if (barraAntiga) barraAntiga.remove();
 
   if (painelMensagens && todasMensagens.length > 0) {
@@ -268,86 +304,86 @@ function renderizarMensagens() {
     ? todasMensagens
     : todasMensagens.filter((m) => m.envelope === filtroAtual);
 
-  listaMensagens.innerHTML = '';
+  listaMensagens.innerHTML = "";
 
   if (todasMensagens.length === 0) {
-    const vazio = document.createElement('li');
-    vazio.className = 'mensagem-vazia';
-    vazio.textContent = 'Nenhuma mensagem salva neste navegador ainda.';
+    const vazio = document.createElement("li");
+    vazio.className = "mensagem-vazia";
+    vazio.textContent = `Nenhuma mensagem para @${usuarioAtual} ainda.`;
     listaMensagens.appendChild(vazio);
     return;
   }
 
   if (mensagensExibidas.length === 0) {
-    const vazioFiltro = document.createElement('li');
-    vazioFiltro.className = 'mensagem-vazia';
-    vazioFiltro.textContent = 'Nenhuma mensagem nesse tipo de envelope.';
+    const vazioFiltro = document.createElement("li");
+    vazioFiltro.className = "mensagem-vazia";
+    vazioFiltro.textContent = "Nenhuma mensagem nesse tipo de envelope.";
     listaMensagens.appendChild(vazioFiltro);
     return;
   }
 
   mensagensExibidas.forEach((item) => {
-    const li = document.createElement('li');
-    li.className = item.lida ? 'item-mensagem lida' : 'item-mensagem';
+    const li = document.createElement("li");
+    li.className = item.lida ? "item-mensagem lida" : "item-mensagem";
 
-    const topo = document.createElement('div');
-    topo.className = 'topo-mensagem';
+    const topo = document.createElement("div");
+    topo.className = "topo-mensagem";
 
-    const nomeRemetente = item.remetente || 'Anônimo';
-    const spanEnvelope = document.createElement('span');
+    const nomeRemetente = item.remetente || "Anônimo";
+    const spanEnvelope = document.createElement("span");
     spanEnvelope.textContent = item.lida
       ? `${item.envelope} · ${nomeRemetente} · Lida`
       : `${item.envelope} · ${nomeRemetente}`;
 
-    const spanHora = document.createElement('span');
-    spanHora.className = 'hora-mensagem';
-    spanHora.textContent = item.hora || '';
+    const spanHora = document.createElement("span");
+    spanHora.className = "hora-mensagem";
+    spanHora.textContent = item.hora || "";
 
     topo.append(spanEnvelope, spanHora);
 
-    const pTexto = document.createElement('p');
-    pTexto.className = 'texto-mensagem';
+    const pTexto = document.createElement("p");
+    pTexto.className = "texto-mensagem";
     pTexto.textContent = item.texto;
 
     li.append(topo, pTexto);
 
     if (item.dica) {
-      const pDica = document.createElement('p');
-      pDica.className = 'dica-mensagem';
+      const pDica = document.createElement("p");
+      pDica.className = "dica-mensagem";
       pDica.textContent = `Dica: ${item.dica}`;
       li.appendChild(pDica);
     }
 
-    const acoes = document.createElement('div');
-    acoes.className = 'acoes-item';
+    const acoes = document.createElement("div");
+    acoes.className = "acoes-item";
 
-    const btnCopiarMsg = document.createElement('button');
-    btnCopiarMsg.type = 'button';
-    btnCopiarMsg.className = 'btn-acao-mini';
-    btnCopiarMsg.textContent = 'Copiar';
-    btnCopiarMsg.addEventListener('click', async () => {
-      const textoCopia = `[${item.envelope}] De: ${nomeRemetente}\n${item.texto}${item.dica ? `\nDica: ${item.dica}` : ''}`;
+    const btnCopiarMsg = document.createElement("button");
+    btnCopiarMsg.type = "button";
+    btnCopiarMsg.className = "btn-acao-mini";
+    btnCopiarMsg.textContent = "Copiar";
+    btnCopiarMsg.addEventListener("click", async () => {
+      const textoCopia = `[${item.envelope}] De: ${nomeRemetente}\n${item.texto}${item.dica ? `\nDica: ${item.dica}` : ""}`;
       const ok = await copiarTexto(textoCopia);
-      mostrarAviso(ok ? 'Mensagem copiada!' : 'Não foi possível copiar.', ok ? 'sucesso' : 'erro', 2500);
+      mostrarAviso(ok ? "Mensagem copiada!" : "Não foi possível copiar.", ok ? "sucesso" : "erro", 2500);
     });
 
-    const btnStory = document.createElement('button');
-    btnStory.type = 'button';
-    btnStory.className = 'btn-acao-mini';
-    btnStory.textContent = 'Story';
-    btnStory.addEventListener('click', () => gerarCartaoStory(item));
+    const btnStory = document.createElement("button");
+    btnStory.type = "button";
+    btnStory.className = "btn-acao-mini";
+    btnStory.textContent = "Story";
+    btnStory.addEventListener("click", () => gerarCartaoStory(item));
 
-    const btnLida = document.createElement('button');
-    btnLida.type = 'button';
-    btnLida.className = 'btn-acao-mini';
-    btnLida.textContent = item.lida ? 'Marcar não lida' : 'Marcar lida';
-    btnLida.addEventListener('click', () => alternarLida(item.id));
+    const btnLida = document.createElement("button");
+    btnLida.type = "button";
+    btnLida.className = "btn-acao-mini";
+    btnLida.textContent = item.lida ? "Marcar não lida" : "Marcar lida";
+    btnLida.addEventListener("click", () => alternarLida(item));
 
-    const btnExcluir = document.createElement('button');
-    btnExcluir.type = 'button';
-    btnExcluir.className = 'btn-acao-mini';
-    btnExcluir.textContent = 'Excluir';
-    btnExcluir.addEventListener('click', () => excluirMensagem(item.id));
+    const btnExcluir = document.createElement("button");
+    btnExcluir.type = "button";
+    btnExcluir.className = "btn-acao-mini";
+    btnExcluir.textContent = "Excluir";
+    btnExcluir.addEventListener("click", () => excluirMensagem(item.id));
 
     acoes.append(btnCopiarMsg, btnStory, btnLida, btnExcluir);
     li.appendChild(acoes);
@@ -356,24 +392,29 @@ function renderizarMensagens() {
 }
 
 if (campoMensagem) {
-  campoMensagem.setAttribute('maxlength', String(LIMITE_CARACTERES));
-  campoMensagem.addEventListener('input', atualizarContadorCaracteres);
+  campoMensagem.setAttribute("maxlength", String(LIMITE_CARACTERES));
+  campoMensagem.addEventListener("input", atualizarContadorCaracteres);
 }
 
 if (btnCopiarLink) {
-  btnCopiarLink.addEventListener('click', async () => {
-    const linkAtual = window.location.href;
-    const ok = await copiarTexto(linkAtual).catch(() => false);
-    mostrarAviso(ok ? 'Link copiado para a área de transferência!' : `Link: ${linkAtual}`, 'sucesso', 4000);
+  btnCopiarLink.addEventListener("click", async () => {
+    const base = window.location.origin + window.location.pathname;
+    const linkPessoal = `${base}?para=${encodeURIComponent(usuarioAtual)}`;
+    const ok = await copiarTexto(linkPessoal).catch(() => false);
+    mostrarAviso(
+      ok ? `Link de @${usuarioAtual} copiado!` : `Link: ${linkPessoal}`,
+      "sucesso",
+      4000
+    );
   });
 }
 
 botoesEnvelope.forEach((botao) => {
-  botao.addEventListener('click', () => {
-    botoesEnvelope.forEach((b) => b.classList.remove('ativo'));
-    botao.classList.add('ativo');
+  botao.addEventListener("click", () => {
+    botoesEnvelope.forEach((b) => b.classList.remove("ativo"));
+    botao.classList.add("ativo");
 
-    const rotuloLimpo = botao.textContent.replace(/^[^\p{L}\p{N}]+/u, '').trim();
+    const rotuloLimpo = botao.textContent.replace(/^[^\p{L}\p{N}]+/u, "").trim();
     envelopeAtual = rotuloLimpo || botao.textContent.trim();
 
     if (campoMensagem && dicasPorModo[envelopeAtual]) {
@@ -383,94 +424,87 @@ botoesEnvelope.forEach((botao) => {
 });
 
 if (botaoEnviar) {
-  botaoEnviar.addEventListener('click', async () => {
-    const textoDigitado = campoMensagem ? campoMensagem.value.trim() : '';
-    const remetenteDigitado = campoRemetente ? campoRemetente.value.trim() : '';
-    const dicaDigitada = campoDica ? campoDica.value.trim() : '';
+  botaoEnviar.addEventListener("click", async () => {
+    const textoDigitado = campoMensagem ? campoMensagem.value.trim() : "";
+    const remetenteDigitado = campoRemetente ? campoRemetente.value.trim() : "";
+    const dicaDigitada = campoDica ? campoDica.value.trim() : "";
 
     if (!textoDigitado) {
-      mostrarAviso('Escreva alguma mensagem antes de enviar.', 'erro', 3000);
+      mostrarAviso("Escreva alguma mensagem antes de enviar.", "erro", 3000);
       if (campoMensagem) campoMensagem.focus();
       return;
     }
 
-    const remetenteFinal = remetenteDigitado || 'Anônimo';
-    const horaAtual = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-
-    const novaMensagem = {
-      id: Date.now(),
-      envelope: envelopeAtual,
-      remetente: remetenteFinal,
-      texto: textoDigitado,
-      dica: dicaDigitada,
-      lida: false,
-      hora: horaAtual
-    };
+    const remetenteFinal = remetenteDigitado || "Anônimo";
+    const horaAtual = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
     botaoEnviar.disabled = true;
-    let enviouExterno = false;
 
     try {
-      enviouExterno = await enviarParaFormspree({
+      await addDoc(collection(db, COLECAO_MENSAGENS), {
+        para: usuarioAtual,
         envelope: envelopeAtual,
         remetente: remetenteFinal,
-        mensagem: textoDigitado,
+        texto: textoDigitado,
         dica: dicaDigitada,
-        hora: horaAtual
+        lida: false,
+        hora: horaAtual,
+        criadoEm: Date.now()
       });
+
+      if (campoMensagem) campoMensagem.value = "";
+      if (campoRemetente) campoRemetente.value = "";
+      if (campoDica) campoDica.value = "";
+      atualizarContadorCaracteres();
+
+      mostrarAviso(`Mensagem enviada para @${usuarioAtual}!`, "sucesso", 4000);
+      await carregarMensagensFirestore();
     } catch (erro) {
-      mostrarAviso('Aviso: sem envio externo agora, mas salvo localmente.', 'erro', 3500);
+      console.error("Erro ao enviar:", erro);
+      mostrarAviso("Erro ao enviar para o Firebase. Verifique as Regras do Firestore.", "erro", 4500);
     } finally {
       botaoEnviar.disabled = false;
     }
-
-    const mensagensAtuais = obterMensagens();
-    mensagensAtuais.unshift(novaMensagem);
-    salvarMensagens(mensagensAtuais);
-    renderizarMensagens();
-
-    mostrarAviso(
-      enviouExterno
-        ? `Mensagem de ${remetenteFinal} enviada com sucesso!`
-        : `Salvo por ${remetenteFinal} no navegador.`,
-      'sucesso',
-      4000
-    );
-     if (campoMensagem) campoMensagem.value = '';
-    if (campoRemetente) campoRemetente.value = '';
-    if (campoDica) campoDica.value = '';
-    atualizarContadorCaracteres();
   });
 }
 
 if (btnCaixaEntrada && painelMensagens) {
-  btnCaixaEntrada.addEventListener('click', () => {
-    painelMensagens.classList.toggle('oculto');
+  btnCaixaEntrada.addEventListener("click", () => {
+    painelMensagens.classList.toggle("oculto");
+    if (!painelMensagens.classList.contains("oculto")) {
+      carregarMensagensFirestore();
+    }
   });
 }
 
 if (btnFecharStories && areaStories) {
-  btnFecharStories.addEventListener('click', () => {
-    areaStories.classList.add('oculto');
+  btnFecharStories.addEventListener("click", () => {
+    areaStories.classList.add("oculto");
   });
 }
 
 if (btnLimparMensagens) {
-  btnLimparMensagens.addEventListener('click', () => {
-    if (obterMensagens().length === 0) {
-      mostrarAviso('A Caixa de Entrada já está vazia.', '', 2500);
+  btnLimparMensagens.addEventListener("click", async () => {
+    if (cacheMensagens.length === 0) {
+      mostrarAviso("A Caixa de Entrada já está vazia.", "", 2500);
       return;
     }
-    if (!window.confirm('Tem certeza de que deseja apagar todas as mensagens da Caixa de Entrada?')) {
+    if (!window.confirm(`Apagar todas as mensagens de @${usuarioAtual}?`)) {
       return;
     }
-    localStorage.removeItem(CHAVE_STORAGE);
-    filtroAtual = TODOS_ENVELOPES;
-    if (areaStories) areaStories.classList.add('oculto');
-    renderizarMensagens();
-    mostrarAviso('Todas as mensagens foram apagadas.', 'sucesso', 2500);
+    try {
+      await Promise.all(
+        cacheMensagens.map((item) => deleteDoc(doc(db, COLECAO_MENSAGENS, item.id)))
+      );
+      filtroAtual = TODOS_ENVELOPES;
+      if (areaStories) areaStories.classList.add("oculto");
+      await carregarMensagensFirestore();
+      mostrarAviso("Todas as mensagens foram apagadas.", "sucesso", 2500);
+    } catch (erro) {
+      mostrarAviso("Erro ao limpar mensagens.", "erro", 3000);
+    }
   });
 }
 
 atualizarContadorCaracteres();
-renderizarMensagens();
+carregarMensagensFirestore();
