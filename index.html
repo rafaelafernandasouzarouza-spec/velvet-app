@@ -13,14 +13,20 @@
       <p id="nome-perfil">@rafaela</p>
       <button type="button" id="btn-copiar-link" class="btn-acao-mini">Copiar link</button>
 
-      <div class="criar-perfil" style="margin-top: 12px; display: flex; gap: 6px; justify-content: center;">
+      <div class="conta-google" style="margin-top: 10px; display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap;">
+        <button type="button" id="btn-login-google" class="btn-acao-mini">Entrar com Google</button>
+        <span id="status-conta" style="font-size: 0.85rem; opacity: 0.85;">Visitante</span>
+        <button type="button" id="btn-sair-google" class="btn-acao-mini oculto">Sair</button>
+      </div>
+
+      <div class="criar-perfil" style="margin-top: 12px; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
         <input
           type="text"
           id="novo-usuario"
           placeholder="Digite seu @ (ex: ana)"
           style="max-width: 180px; padding: 6px 10px; border-radius: 6px;"
         />
-        <button type="button" id="btn-criar-perfil" class="btn-acao-mini">Criar meu link</button>
+        <button type="button" id="btn-criar-perfil" class="btn-acao-mini">Reivindicar / Abrir @</button>
       </div>
 
       <div class="seletor-cor" style="margin-top: 12px; display: flex; gap: 8px; justify-content: center; align-items: center;">
@@ -37,6 +43,7 @@
         <button type="button" class="btn-envelope ativo">💌 Correio Elegante</button>
         <button type="button" class="btn-envelope">🕯️ Confissão</button>
         <button type="button" class="btn-envelope">🎵 Música</button>
+        <button type="button" class="btn-envelope">🤝 Amigo(a)</button>
       </div>
 
       <label for="mensagem">Mensagem secreta</label>
