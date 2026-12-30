@@ -156,7 +156,7 @@ function atualizarEstadoConta() {
     btnLimparMensagens.disabled = !dono;
   }
   if (btnCriarPerfil) {
-    btnCriarPerfil.textContent = usuarioLogado ? "Reivindicar / Abrir @" : "Abrir @";
+    btnCriarPerfil.textContent = usuarioLogado ? "Criar / Abrir @" : "Criar link (Google)";
   }
 }
 
@@ -194,13 +194,22 @@ async function reivindicarOuAbrirHandle() {
     return;
   }
 
+  let usuario = usuarioLogado;
+  if (!usuario) {
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      usuario = cred.user;
+      usuarioLogado = usuario;
+      atualizarEstadoConta();
+    } catch (erro) {
+      console.error("Login cancelado/falhou:", erro);
+      mostrarAviso("É preciso entrar com Google para criar ou reivindicar um link.", "erro", 4000);
+      return;
+    }
+  }
+
   const url = new URL(window.location.href);
   url.searchParams.set("para", handle);
-
-  if (!usuarioLogado) {
-    window.location.assign(url.toString());
-    return;
-  }
 
   try {
     const refPerfil = doc(db, COLECAO_PERFIS, handle);
@@ -208,20 +217,21 @@ async function reivindicarOuAbrirHandle() {
 
     if (!snap.exists()) {
       await setDoc(refPerfil, {
-        uid: usuarioLogado.uid,
+        uid: usuario.uid,
         handle,
         cor: corAtual,
         criadoEm: Date.now()
       });
-      mostrarAviso(`@${handle} reservado na sua conta!`, "sucesso", 2500);
-    } else if (snap.data().uid !== usuarioLogado.uid) {
-      mostrarAviso(`@${handle} já pertence a outra conta. Abrindo visualização...`, "erro", 3000);
+      mostrarAviso(`@${handle} criado na sua conta Google!`, "sucesso", 2500);
+    } else if (snap.data().uid !== usuario.uid) {
+      mostrarAviso(`@${handle} já pertence a outra conta Google.`, "erro", 3500);
+      return;
     }
 
     window.location.assign(url.toString());
   } catch (erro) {
     console.error("Erro ao reivindicar @:", erro);
-    mostrarAviso("Erro ao reivindicar o @ no Firestore.", "erro", 3500);
+    mostrarAviso("Erro ao salvar o perfil no Firestore.", "erro", 3500);
   }
 }
 
@@ -418,7 +428,7 @@ function renderizarMensagens() {
     li.className = "mensagem-vazia";
     li.textContent = perfilAtual
       ? `Entre com a conta Google dona de @${usuarioAtual} para ler a Caixa de Entrada.`
-      : `@${usuarioAtual} ainda não foi reivindicado. Entre com Google e clique em "Reivindicar / Abrir @".`;
+      : `@${usuarioAtual} ainda não foi reivindicado. Entre com Google e clique em "Criar / Abrir @".`;
     listaMensagens.appendChild(li);
     return;
   }
@@ -605,7 +615,7 @@ if (botaoEnviar) {
     }
 
     if (!perfilAtual || !perfilAtual.uid) {
-      mostrarAviso(`@${usuarioAtual} ainda não tem dono vinculado. Entre com Google e reivindique o @.`, "erro", 4500);
+      mostrarAviso(`@${usuarioAtual} ainda não tem dono vinculado. Entre com Google e crie o @.`, "erro", 4500);
       return;
     }
 
