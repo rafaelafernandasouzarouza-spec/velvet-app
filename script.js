@@ -563,3 +563,4 @@ btnCopiarLink?.addEventListener("click", async () => {
   const url = new URL(window.location.href);
   url.searchParams.set("para", usuarioAtual);
   const link
+                                                                                                                                                                                                                    '''''''''''''''''''''''''''''''''''''''''''''''''''''''''
