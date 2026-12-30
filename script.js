@@ -117,13 +117,9 @@ function mostrarAviso(texto, tipo = "", duracao = 3500) {
 
 function aplicarCorTema(cor, salvarLocal = true) {
   corAtual = cor || "#fb7185";
-  if (salvarLocal) {
-    localStorage.setItem(chaveCorPerfil, corAtual);
-  }
+  if (salvarLocal) localStorage.setItem(chaveCorPerfil, corAtual);
   document.documentElement.style.setProperty("--cor-destaque", corAtual);
-  if (nomePerfilEl) {
-    nomePerfilEl.style.color = corAtual;
-  }
+  if (nomePerfilEl) nomePerfilEl.style.color = corAtual;
   botoesCor.forEach((btn) => {
     const ativa = btn.dataset.cor === corAtual;
     btn.classList.toggle("ativo", ativa);
@@ -137,7 +133,6 @@ function ehDonoDoPerfil() {
 
 function atualizarEstadoConta() {
   const dono = ehDonoDoPerfil();
-
   if (statusConta) {
     statusConta.textContent = usuarioLogado
       ? dono
@@ -145,16 +140,9 @@ function atualizarEstadoConta() {
         : `Logado como ${usuarioLogado.displayName || "conta Google"}`
       : "Visitante";
   }
-
-  if (btnLoginGoogle) {
-    btnLoginGoogle.classList.toggle("oculto", Boolean(usuarioLogado));
-  }
-  if (btnSairGoogle) {
-    btnSairGoogle.classList.toggle("oculto", !usuarioLogado);
-  }
-  if (btnLimparMensagens) {
-    btnLimparMensagens.disabled = !dono;
-  }
+  if (btnLoginGoogle) btnLoginGoogle.classList.toggle("oculto", Boolean(usuarioLogado));
+  if (btnSairGoogle) btnSairGoogle.classList.toggle("oculto", !usuarioLogado);
+  if (btnLimparMensagens) btnLimparMensagens.disabled = !dono;
   if (btnCriarPerfil) {
     btnCriarPerfil.textContent = usuarioLogado ? "Criar / Abrir @" : "Criar link (Google)";
   }
@@ -164,9 +152,7 @@ async function carregarPerfilFirestore() {
   try {
     const snap = await getDoc(doc(db, COLECAO_PERFIS, usuarioAtual));
     perfilAtual = snap.exists() ? { id: snap.id, ...snap.data() } : null;
-    if (perfilAtual && perfilAtual.cor) {
-      aplicarCorTema(perfilAtual.cor, true);
-    }
+    if (perfilAtual?.cor) aplicarCorTema(perfilAtual.cor, true);
   } catch (erro) {
     console.error("Erro ao carregar perfil:", erro);
     perfilAtual = null;
@@ -180,7 +166,7 @@ async function salvarCorNoFirestore(cor) {
   try {
     await updateDoc(doc(db, COLECAO_PERFIS, usuarioAtual), { cor });
     perfilAtual.cor = cor;
-  } catch (erro) {
+  } catch {
     mostrarAviso("Não foi possível salvar a cor na nuvem.", "erro", 3000);
   }
 }
@@ -349,7 +335,7 @@ async function carregarMensagensFirestore() {
     );
     const snapshot = await getDocs(q);
     cacheMensagens = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-  } catch (erro) {
+  } catch {
     try {
       const qSimples = query(
         collection(db, COLECAO_MENSAGENS),
@@ -360,7 +346,7 @@ async function carregarMensagensFirestore() {
       cacheMensagens = snapshot.docs
         .map((d) => ({ id: d.id, ...d.data() }))
         .sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0));
-    } catch (erro2) {
+    } catch {
       mostrarAviso("Não foi possível carregar sua Caixa de Entrada.", "erro", 4000);
     }
   }
@@ -372,7 +358,7 @@ async function alternarLida(item) {
   try {
     await updateDoc(doc(db, COLECAO_MENSAGENS, item.id), { lida: !item.lida });
     await carregarMensagensFirestore();
-  } catch (erro) {
+  } catch {
     mostrarAviso("Erro ao atualizar mensagem.", "erro", 3000);
   }
 }
@@ -382,7 +368,7 @@ async function excluirMensagem(id) {
   try {
     await deleteDoc(doc(db, COLECAO_MENSAGENS, id));
     await carregarMensagensFirestore();
-  } catch (erro) {
+  } catch {
     mostrarAviso("Erro ao excluir mensagem.", "erro", 3000);
   }
 }
@@ -421,7 +407,7 @@ function renderizarMensagens() {
 
   if (!ehDonoDoPerfil()) {
     contadorMensagens.textContent = "Privada";
-    const barraAntiga = painelMensagens ? painelMensagens.querySelector(".barra-filtros-velvet") : null;
+    const barraAntiga = painelMensagens?.querySelector(".barra-filtros-velvet");
     if (barraAntiga) barraAntiga.remove();
     listaMensagens.innerHTML = "";
     const li = document.createElement("li");
@@ -439,7 +425,7 @@ function renderizarMensagens() {
     ? `${todasMensagens.length} · ${naoLidas} nova`
     : `${todasMensagens.length}`;
 
-  const barraAntiga = painelMensagens ? painelMensagens.querySelector(".barra-filtros-velvet") : null;
+  const barraAntiga = painelMensagens?.querySelector(".barra-filtros-velvet");
   if (barraAntiga) barraAntiga.remove();
   if (painelMensagens && todasMensagens.length > 0) {
     painelMensagens.insertBefore(criarBarraFiltros(todasMensagens), listaMensagens);
@@ -545,148 +531,35 @@ botoesCor.forEach((btn) => {
   });
 });
 
-if (btnLoginGoogle) {
-  btnLoginGoogle.addEventListener("click", async () => {
-    try {
-      await signInWithPopup(auth, googleProvider);
-      mostrarAviso("Login com Google concluído!", "sucesso", 2500);
-    } catch (erro) {
-      console.error(erro);
-      mostrarAviso("Falha ao entrar com Google.", "erro", 3500);
-    }
-  });
-}
+btnLoginGoogle?.addEventListener("click", async () => {
+  try {
+    await signInWithPopup(auth, googleProvider);
+    mostrarAviso("Login com Google concluído!", "sucesso", 2500);
+  } catch (erro) {
+    console.error(erro);
+    mostrarAviso("Falha ao entrar com Google.", "erro", 3500);
+  }
+});
 
-if (btnSairGoogle) {
-  btnSairGoogle.addEventListener("click", async () => {
-    await signOut(auth);
-    if (painelMensagens) painelMensagens.classList.add("oculto");
-    mostrarAviso("Você saiu da conta.", "", 2500);
-  });
-}
+btnSairGoogle?.addEventListener("click", async () => {
+  await signOut(auth);
+  painelMensagens?.classList.add("oculto");
+  mostrarAviso("Você saiu da conta.", "", 2500);
+});
 
-if (btnCriarPerfil) {
-  btnCriarPerfil.addEventListener("click", (evento) => {
+btnCriarPerfil?.addEventListener("click", (evento) => {
+  evento.preventDefault();
+  reivindicarOuAbrirHandle();
+});
+
+inputNovoUsuario?.addEventListener("keydown", (evento) => {
+  if (evento.key === "Enter") {
     evento.preventDefault();
     reivindicarOuAbrirHandle();
-  });
-}
-if (inputNovoUsuario) {
-  inputNovoUsuario.addEventListener("keydown", (evento) => {
-    if (evento.key === "Enter") {
-      evento.preventDefault();
-      reivindicarOuAbrirHandle();
-    }
-  });
-}
-
-if (btnCopiarLink) {
-  btnCopiarLink.addEventListener("click", async () => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("para", usuarioAtual);
-    const linkPessoal = url.toString();
-    const ok = await copiarTexto(linkPessoal).catch(() => false);
-    mostrarAviso(ok ? `Link de @${usuarioAtual} copiado!` : `Link: ${linkPessoal}`, "sucesso", 4000);
-  });
-}
-
-botoesEnvelope.forEach((botao) => {
-  botao.addEventListener("click", () => {
-    botoesEnvelope.forEach((b) => b.classList.remove("ativo"));
-    botao.classList.add("ativo");
-    const rotuloLimpo = botao.textContent.replace(/^[^\p{L}\p{N}]+/u, "").trim();
-    envelopeAtual = ENVELOPES_VALIDOS.includes(rotuloLimpo) ? rotuloLimpo : "Correio Elegante";
-    if (campoMensagem && dicasPorModo[envelopeAtual]) {
-      campoMensagem.placeholder = dicasPorModo[envelopeAtual];
-    }
-  });
+  }
 });
 
-if (botaoEnviar) {
-  botaoEnviar.addEventListener("click", async () => {
-    const textoDigitado = campoMensagem ? campoMensagem.value.trim() : "";
-    const remetenteDigitado = campoRemetente ? campoRemetente.value.trim() : "";
-    const dicaDigitada = campoDica ? campoDica.value.trim() : "";
-
-    if (!textoDigitado) {
-      mostrarAviso("Escreva alguma mensagem antes de enviar.", "erro", 3000);
-      if (campoMensagem) campoMensagem.focus();
-      return;
-    }
-
-    if (!perfilAtual || !perfilAtual.uid) {
-      mostrarAviso(`@${usuarioAtual} ainda não tem dono vinculado. Entre com Google e crie o @.`, "erro", 4500);
-      return;
-    }
-
-    botaoEnviar.disabled = true;
-    try {
-      await addDoc(collection(db, COLECAO_MENSAGENS), {
-        para: usuarioAtual,
-        donoUid: perfilAtual.uid,
-        envelope: envelopeAtual,
-        remetente: remetenteDigitado || "Anônimo",
-        texto: textoDigitado,
-        dica: dicaDigitada,
-        lida: false,
-        hora: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-        criadoEm: Date.now()
-      });
-
-      if (campoMensagem) campoMensagem.value = "";
-      if (campoRemetente) campoRemetente.value = "";
-      if (campoDica) campoDica.value = "";
-      if (contadorCaracteres) contadorCaracteres.textContent = `0 / ${LIMITE_CARACTERES}`;
-      mostrarAviso(`Mensagem enviada para @${usuarioAtual}!`, "sucesso", 4000);
-      if (ehDonoDoPerfil()) await carregarMensagensFirestore();
-    } catch (erro) {
-      console.error("Erro ao enviar:", erro);
-      mostrarAviso("Erro ao enviar mensagem. Verifique as Regras do Firestore.", "erro", 4500);
-    } finally {
-      botaoEnviar.disabled = false;
-    }
-  });
-}
-
-if (btnCaixaEntrada && painelMensagens) {
-  btnCaixaEntrada.addEventListener("click", async () => {
-    if (!usuarioLogado) {
-      mostrarAviso("Entre com Google para abrir a Caixa de Entrada.", "erro", 3500);
-      return;
-    }
-    painelMensagens.classList.toggle("oculto");
-    if (!painelMensagens.classList.contains("oculto")) {
-      await carregarMensagensFirestore();
-    }
-  });
-}
-
-if (btnFecharStories && areaStories) {
-  btnFecharStories.addEventListener("click", () => areaStories.classList.add("oculto"));
-}
-
-if (btnLimparMensagens) {
-  btnLimparMensagens.addEventListener("click", async () => {
-    if (!ehDonoDoPerfil()) return;
-    if (cacheMensagens.length === 0) {
-      mostrarAviso("A Caixa de Entrada já está vazia.", "", 2500);
-      return;
-    }
-    if (!window.confirm(`Apagar todas as mensagens de @${usuarioAtual}?`)) return;
-    try {
-      await Promise.all(cacheMensagens.map((item) => deleteDoc(doc(db, COLECAO_MENSAGENS, item.id))));
-      filtroAtual = TODOS_ENVELOPES;
-      if (areaStories) areaStories.classList.add("oculto");
-      await carregarMensagensFirestore();
-      mostrarAviso("Todas as mensagens foram apagadas.", "sucesso", 2500);
-    } catch (erro) {
-      mostrarAviso("Erro ao limpar mensagens.", "erro", 3000);
-    }
-  });
-}
-
-onAuthStateChanged(auth, async (user) => {
-  usuarioLogado = user;
-  await carregarPerfilFirestore();
-  await carregarMensagensFirestore();
-});
+btnCopiarLink?.addEventListener("click", async () => {
+  const url = new URL(window.location.href);
+  url.searchParams.set("para", usuarioAtual);
+  const link
